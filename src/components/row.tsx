@@ -4,6 +4,7 @@ import { FaBan, FaTrash } from "react-icons/fa";
 import { FaSquareArrowUpRight } from "react-icons/fa6";
 import type { RecipeViewDto } from "../data/recipe";
 import type { ColorScheme } from "../data/colors";
+import { useNavigate } from "react-router-dom";
 
 interface RowProps {
     recipe: RecipeViewDto;
@@ -12,6 +13,8 @@ interface RowProps {
 };
 
 export default function ExpandableRecipeRow({ recipe, onDelete, colorScheme }: RowProps) {
+
+    const navigate = useNavigate();
 
     const [title, setTitle] = useState(recipe.name);
     const [showDeleteWarning, setShowDeleteWarning] = useState(false);
@@ -31,8 +34,8 @@ export default function ExpandableRecipeRow({ recipe, onDelete, colorScheme }: R
                             <button title="Really Delete" onClick={() => onDelete(recipe.id)} className="text-red-600 hover:text-red-500 transition-all duration-200 text-md"><FaTrash /></button>
                         </> :
                         <>
-                            <button onClick={() => setShowDeleteWarning(true)} title="Delete" className="text-red-600 hover:text-red-500 transition-all duration-200 text-md"><FaTrash /></button>
-                            <button title="View" className={`text-${colorScheme}-800 transition-all duration-200 text-md cursor-not-allowed`}><FaSquareArrowUpRight /></button>
+                            <button title="Delete" onClick={() => setShowDeleteWarning(true)} className="text-red-600 hover:text-red-500 transition-all duration-200 text-md"><FaTrash /></button>
+                            <button title="View" onClick={() => navigate(`/recipes/${recipe.id}`)} className={`text-${colorScheme}-600 hover:text-${colorScheme}-500 transition-all duration-200 text-md`}><FaSquareArrowUpRight /></button>
                         </>
                 }
             </div>
