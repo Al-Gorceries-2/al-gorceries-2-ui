@@ -11,8 +11,8 @@ export const leaveHousehold = (householdId: string): Promise<void> => DELETE(`/h
 
 export const createRecipeForHousehold = (householdId: string, recipe: RecipeCreateDto) =>
     POST<RecipeViewDto>(`/households/${householdId}/recipes`, recipe);
-export const getRecipesForHousehold = (householdId: string): Promise<RecipeViewDto[]> =>
-    GET<RecipeViewDto[]>(`/households/${householdId}/recipes`);
+export const getRecipesForHousehold = (householdId: string, shuffle: boolean = false): Promise<RecipeViewDto[]> =>
+    GET<RecipeViewDto[]>(`/households/${householdId}/recipes?shuffle=${shuffle}`);
 export const deleteRecipeForHousehold = (householdId: string, recipeId: string): Promise<void> =>
     DELETE(`/households/${householdId}/recipes/${recipeId}`);
 
