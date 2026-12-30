@@ -133,7 +133,7 @@ export const Swipe = () => {
 
     return (
         <div className="flex flex-col h-screen bg-neutral-900 overflow-hidden">
-            <div className="h-66">
+            <div className="h-50">
                 <Menubar showMenuButtons={true} colorScheme={colorScheme} />
 
                 <div className="flex flex-col items-center flex-1 space-y-6 p-4">
@@ -228,59 +228,44 @@ export const Swipe = () => {
                                     </div>
                                 </>
                             }
-                            <div
-                                className={clsx(
-                                    "grid grid-cols-2 gap-2 w-full max-w-md flex-1 overflow-hidden",
-                                    { "hidden": view === "grid" }
-                                )}
-                            >
-                                <h3 className="text-l font-bold text-neutral-300 text-center p-4">Disliked Recipes</h3>
-                                <h3 className="text-l font-bold text-neutral-300 text-center p-4">Liked Recipes</h3>
-                            </div>
                         </>
                     }
                 </div>
             </div>
 
             {
-                active &&
+                active && view === "list" &&
+                <div className="self-center w-full max-w-md flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
+                    <h3 className="text-lg font-bold text-neutral-300 text-center">Liked Recipes</h3>
+                    {
+                        likedRecipes.length > 0 ? likedRecipes.map(recipe => (
+                            <Row
+                                key={recipe.id}
+                                recipe={recipe}
+                                changeOpinion={dislikeRecipe}
+                                changeOpinionIcon={<FaThumbsDown />}
+                                changeOpinionTitle="Actually dislike this recipe"
+                                colorScheme={colorScheme}
+                            />
+                        )) : <div className="text-neutral-600 text-center">No liked recipes</div>
+                    }
 
-                <div
-                    className={clsx(
-                        "grid grid-cols-2 gap-2 w-full max-w-md flex-1 overflow-hidden",
-                        { "hidden": view === "grid" }
-                    )}
-                >
-                    <div className="space-y-4 overflow-y-auto mb-4 p-4">
-                        {
-                            dislikedRecipes.map(recipe => (
-                                <Row
-                                    key={recipe.id}
-                                    recipe={recipe}
-                                    changeOpinion={likeRecipe}
-                                    changeOpinionIcon={<FaThumbsUp />}
-                                    changeOpinionTitle="Actually like this recipe"
-                                    colorScheme={colorScheme}
-                                />
-                            ))
-                        }
-                    </div>
-                    <div className="space-y-4 overflow-y-auto mb-4 p-4">
-                        {
-                            likedRecipes.map(recipe => (
-                                <Row
-                                    key={recipe.id}
-                                    recipe={recipe}
-                                    changeOpinion={dislikeRecipe}
-                                    changeOpinionIcon={<FaThumbsDown />}
-                                    changeOpinionTitle="Actually dislike this recipe"
-                                    colorScheme={colorScheme}
-                                />
-                            ))
-                        }
-                    </div>
+                    <h3 className="text-lg font-bold text-neutral-300 text-center pt-4">Disliked Recipes</h3>
+                    {
+                        dislikedRecipes.length > 0 ? dislikedRecipes.map(recipe => (
+                            <Row
+                                key={recipe.id}
+                                recipe={recipe}
+                                changeOpinion={likeRecipe}
+                                changeOpinionIcon={<FaThumbsUp />}
+                                changeOpinionTitle="Actually like this recipe"
+                                colorScheme={colorScheme}
+                            />
+                        )) : <div className="text-neutral-600 text-center">No disliked recipes</div>
+                    }
                 </div>
             }
+
             {
                 !active &&
                 <div className="mt-auto flex justify-center w-full p-4">
