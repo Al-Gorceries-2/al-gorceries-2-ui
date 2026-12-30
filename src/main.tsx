@@ -7,6 +7,7 @@ import { App } from "./App.tsx"
 import RecipesPage from "./pages/Recipes.tsx"
 import { Settings } from "./pages/Settings.tsx"
 import { AuthenticatedRoute } from "./auth/AuthenticatedRoute.tsx"
+import { RecipePage } from "./pages/RecipePage.tsx"
 
 createRoot(document.getElementById("root")!).render(
     <StrictMode>
@@ -15,6 +16,7 @@ createRoot(document.getElementById("root")!).render(
                 <Route path="/auth" element={<App />} />
                 <Route path="/settings" element={<AuthenticatedRoute><Settings /></AuthenticatedRoute>} />
                 <Route path="/recipes" element={<AuthenticatedRoute requireHousehold><RecipesPage /></AuthenticatedRoute>} />
+                <Route path="/recipes/:id" element={<AuthenticatedRoute requireHousehold><RecipePage /></AuthenticatedRoute>} />
                 <Route path="/" element={<AuthenticatedRoute requireHousehold><Swipe /></AuthenticatedRoute>} />
             </Routes>
         </BrowserRouter>

@@ -10,6 +10,7 @@ import { createRecipeListForHousehold, getRecipeListsForHousehold, getRecipesFor
 import { useColorScheme } from "../service/useColorScheme";
 import type { ColorScheme } from "../data/colors";
 import { submitOpinionOnRecipeForRecipeList } from "../service/recipeListApi";
+import { BASE_URL } from "../service/api";
 
 export const Swipe = () => {
     const user = useUser();
@@ -28,6 +29,9 @@ export const Swipe = () => {
     const [recipeList, setRecipeList] = useState<RecipeListViewDto | null>(null);
     const [likedRecipes, setLikedRecipes] = useState<RecipeViewDto[]>([]);
     const [dislikedRecipes, setDislikedRecipes] = useState<RecipeViewDto[]>([]);
+
+    const [quickSwipe, setQuickSwipe] = useState(false);
+    const active = quickSwipe || !!recipeList;
 
     useEffect(() => {
         const fetchRecipeLists = async () => {
@@ -70,14 +74,26 @@ export const Swipe = () => {
             setDislikedRecipes(recipeList.dislikedRecipes);
             setRecipesToSwipe(recipes.filter(r => !recipeList.likedRecipes.find(lr => lr.id === r.id) && !recipeList.dislikedRecipes.find(dr => dr.id === r.id)));
         }
-    }, [recipeList]);
+    }, [recipeList, recipes]);
+
+    useEffect(() => {
+        if (quickSwipe) setRecipesToSwipe(recipes);
+    }, [quickSwipe, recipes]);
 
     const updateRecipeListName = async (id: string, name: string) => {
         setRecipeList(await patchRecipeListForHousehold(user.householdId!, id, { name }));
     }
 
     const addRecipeToRecipeList = (opinion: "like" | "dislike") => async (recipe: RecipeViewDto) => {
-        setRecipeList(await submitOpinionOnRecipeForRecipeList(recipeList!.id, opinion, recipe.id));
+        if (recipeList) {
+            setRecipeList(await submitOpinionOnRecipeForRecipeList(recipeList.id, opinion, recipe.id));
+            return;
+        }
+
+        // Quick swipe: keep the opinion in memory only
+        const without = (list: RecipeViewDto[]) => list.filter(r => r.id !== recipe.id);
+        setLikedRecipes(prev => opinion === "like" ? [...without(prev), recipe] : without(prev));
+        setDislikedRecipes(prev => opinion === "dislike" ? [...without(prev), recipe] : without(prev));
     }
 
     const likeRecipe = addRecipeToRecipeList("like");
@@ -86,13 +102,15 @@ export const Swipe = () => {
     useEffect(() => {
         const fetchRecipes = async () => {
             try {
-                setRecipes(await getRecipesForHousehold(user.householdId!));
+                setRecipes(await getRecipesForHousehold(user.householdId!, true));
+            } catch (err) {
+                console.error(err);
             } finally {
                 setLoading(false);
             }
         };
         fetchRecipes();
-    }, []);
+    }, [user.householdId]);
 
     const handleSwipe = (direction: "left" | "right") => {
         if (!recipesToSwipe.length) return;
@@ -115,12 +133,16 @@ export const Swipe = () => {
 
     return (
         <div className="flex flex-col h-screen bg-neutral-900 overflow-hidden">
-            <div className="h-66">
+            <div className="h-50">
                 <Menubar showMenuButtons={true} colorScheme={colorScheme} />
 
                 <div className="flex flex-col items-center flex-1 space-y-6 p-4">
                     {
-                        !recipeList && <RecipeListSelection setRecipeList={setRecipeList} recipeLists={recipeLists} user={user} colorScheme={colorScheme} />
+                        !active && <RecipeListSelection setRecipeList={setRecipeList} recipeLists={recipeLists} user={user} colorScheme={colorScheme} />
+                    }
+
+                    {
+                        quickSwipe && <h1 className="text-2xl font-bold text-neutral-300 mb-12">Quick Swipe</h1>
                     }
 
                     {
@@ -137,10 +159,9 @@ export const Swipe = () => {
                     }
 
                     {
-                        recipeList &&
+                        active &&
                         <>
                             <SplitLayoutButton view={view} setView={setView} colorScheme={colorScheme} />
-
 
                             {view === "grid" &&
                                 <>
@@ -150,7 +171,7 @@ export const Swipe = () => {
                                                 <div className={`absolute w-80 h-96 rounded-xl bg-${colorScheme}-700 animate-pulse border-2 border-dotted border-${colorScheme}-600`} />
                                                 :
                                                 (
-                                                    recipesToSwipe.length === 0 ? <div className={`absolute w-80 h-96 rounded-xl bg-${colorScheme}-700 border-2 border-dotted border-${colorScheme}-600`}><img src="sara_pot.jpg" className="rounded-xl opacity-50" alt="A picture of my girlfriend's and my cat Sara sitting in a plant pot." /></div> : recipesToSwipe.map((recipe, index) => {
+                                                    recipesToSwipe.length === 0 ? <div className={`absolute w-80 h-96 rounded-xl bg-${colorScheme}-700 border-2 border-dotted border-${colorScheme}-600`}><img src="sara_pot.jpg" className="rounded-xl opacity-50" alt="A picture of my girlfriend's and my cat Sara sitting in a plant pot." /></div> : recipesToSwipe.slice(0, 3).map((recipe, index) => {
                                                         const isAnimating = animatingCard?.id === recipe.id;
                                                         const translateX = isAnimating ? (animatingCard?.direction === "right" ? 500 : -500) : 0;
                                                         const rotate = isAnimating ? (animatingCard?.direction === "right" ? 15 : -15) : 0;
@@ -158,16 +179,20 @@ export const Swipe = () => {
                                                         return (
                                                             <div
                                                                 key={recipe.id}
-                                                                className={`absolute w-80 h-96 rounded-xl bg-${colorScheme}-700 border-2 border-dotted border-${colorScheme}-600 flex items-end p-4 transition-transform duration-300`}
+                                                                className={`absolute w-80 h-96 overflow-hidden rounded-xl bg-${colorScheme}-700 border-2 border-dotted border-${colorScheme}-600 flex items-end p-4 transition-transform duration-300`}
                                                                 style={{
                                                                     transform: `translateX(${translateX}px) rotate(${rotate}deg)`,
                                                                     zIndex: recipesToSwipe.length - index,
-                                                                    // backgroundImage: `url(${recipe.imgUrl})`,
-                                                                    backgroundSize: "cover",
-                                                                    backgroundPosition: "center",
                                                                 }}
                                                             >
-                                                                <h2 className="text-xl font-bold text-white">{recipe.name}</h2>
+                                                                <img
+                                                                    src={`${BASE_URL}/recipeImages/${recipe.id}`}
+                                                                    alt=""
+                                                                    draggable={false}
+                                                                    onError={(e) => e.currentTarget.style.display = "none"}
+                                                                    className="absolute inset-0 w-full h-full object-cover"
+                                                                />
+                                                                <h2 className="relative text-xl font-bold text-white bg-black/50 rounded-md px-2">{recipe.name}</h2>
                                                             </div>
                                                         );
                                                     })
@@ -178,21 +203,21 @@ export const Swipe = () => {
                                     {/* Buttons */}
                                     <div className={clsx("flex space-x-6 mt-8", { "hidden": recipesToSwipe.length === 0 })}>
                                         <button
-                                            disabled={!recipeList || !!animatingCard}
+                                            disabled={!!animatingCard}
                                             onClick={() => handleSwipe("left")}
                                             className={clsx("w-full max-w-xs px-5 py-2 text-neutral-300 rounded-md transition-all duration-200", {
-                                                "bg-red-800 hover:bg-red-700 cursor-pointer": !!recipeList,
-                                                "bg-red-900 opacity-50 cursor-not-allowed": !recipeList || !!animatingCard
+                                                "bg-red-800 hover:bg-red-700 cursor-pointer": !animatingCard,
+                                                "bg-red-900 opacity-50 cursor-not-allowed": !!animatingCard
                                             })}
                                         >
                                             Dislike
                                         </button>
                                         <button
-                                            disabled={!recipeList || !!animatingCard}
+                                            disabled={!!animatingCard}
                                             onClick={() => handleSwipe("right")}
                                             className={clsx("w-full max-w-xs px-5 py-2 text-neutral-300 rounded-md transition-all duration-200", {
-                                                "bg-green-800 hover:bg-green-700 cursor-pointer": !!recipeList,
-                                                "bg-green-900 opacity-50 cursor-not-allowed": !recipeList || !!animatingCard
+                                                "bg-green-800 hover:bg-green-700 cursor-pointer": !animatingCard,
+                                                "bg-green-900 opacity-50 cursor-not-allowed": !!animatingCard
                                             })}
                                         >
                                             Like
@@ -203,60 +228,57 @@ export const Swipe = () => {
                                     </div>
                                 </>
                             }
-                            <div
-                                className={clsx(
-                                    "grid grid-cols-2 gap-2 w-full max-w-md flex-1 overflow-hidden",
-                                    { "hidden": view === "grid" }
-                                )}
-                            >
-                                <h3 className="text-l font-bold text-neutral-300 text-center p-4">Disliked Recipes</h3>
-                                <h3 className="text-l font-bold text-neutral-300 text-center p-4">Liked Recipes</h3>
-                            </div>
                         </>
                     }
                 </div>
             </div>
 
             {
-                recipeList &&
+                active && view === "list" &&
+                <div className="self-center w-full max-w-md flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
+                    <h3 className="text-lg font-bold text-neutral-300 text-center">Liked Recipes</h3>
+                    {
+                        likedRecipes.length > 0 ? likedRecipes.map(recipe => (
+                            <Row
+                                key={recipe.id}
+                                recipe={recipe}
+                                changeOpinion={dislikeRecipe}
+                                changeOpinionIcon={<FaThumbsDown />}
+                                changeOpinionTitle="Actually dislike this recipe"
+                                colorScheme={colorScheme}
+                            />
+                        )) : <div className="text-neutral-600 text-center">No liked recipes</div>
+                    }
 
-                <div
-                    className={clsx(
-                        "grid grid-cols-2 gap-2 w-full max-w-md flex-1 overflow-hidden",
-                        { "hidden": view === "grid" }
-                    )}
-                >
-                    <div className="space-y-4 overflow-y-auto mb-4 p-4">
-                        {
-                            dislikedRecipes.map(recipe => (
-                                <Row
-                                    key={recipe.id}
-                                    recipe={recipe}
-                                    changeOpinion={likeRecipe}
-                                    changeOpinionIcon={<FaThumbsUp />}
-                                    changeOpinionTitle="Actually like this recipe"
-                                    colorScheme={colorScheme}
-                                />
-                            ))
-                        }
-                    </div>
-                    <div className="space-y-4 overflow-y-auto mb-4 p-4">
-                        {
-                            likedRecipes.map(recipe => (
-                                <Row
-                                    key={recipe.id}
-                                    recipe={recipe}
-                                    changeOpinion={dislikeRecipe}
-                                    changeOpinionIcon={<FaThumbsDown />}
-                                    changeOpinionTitle="Actually dislike this recipe"
-                                    colorScheme={colorScheme}
-                                />
-                            ))
-                        }
-                    </div>
+                    <h3 className="text-lg font-bold text-neutral-300 text-center pt-4">Disliked Recipes</h3>
+                    {
+                        dislikedRecipes.length > 0 ? dislikedRecipes.map(recipe => (
+                            <Row
+                                key={recipe.id}
+                                recipe={recipe}
+                                changeOpinion={likeRecipe}
+                                changeOpinionIcon={<FaThumbsUp />}
+                                changeOpinionTitle="Actually like this recipe"
+                                colorScheme={colorScheme}
+                            />
+                        )) : <div className="text-neutral-600 text-center">No disliked recipes</div>
+                    }
                 </div>
             }
-        </div >
+
+            {
+                !active &&
+                <div className="mt-auto flex justify-center w-full p-4">
+                    <button
+                        type="button"
+                        onClick={() => setQuickSwipe(true)}
+                        className={`w-full max-w-xs px-5 py-2 text-neutral-300 rounded-md border-2 border-dotted border-${colorScheme}-600 hover:border-solid cursor-pointer`}
+                    >
+                        Swipe without saving
+                    </button>
+                </div>
+            }
+        </div>
     );
 }
 
